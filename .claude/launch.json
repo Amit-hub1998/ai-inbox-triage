@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "inbox-dashboard",
+      "runtimeExecutable": "E:/Claude_files/Outlook_email_dashboard/vscode-copilot/backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["E:/Claude_files/Outlook_email_dashboard/vscode-copilot/backend/server.py"],
+      "port": 5000
+    }
+  ]
+}

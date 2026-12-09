@@ -12,13 +12,32 @@
     --need:#2f74c0; --urgent:#d6433f; --overdue:#b5781a; --fyi:#6f6e68; --auto:#1a8a6b;
     --radius:10px;
   }
+  /* Themes: no data-theme = follow the system; otherwise the chosen theme wins. */
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme]){
       --bg:#1a1a19; --surface:#232320; --surface-soft:#2b2b27;
       --text:#f0efec; --text-2:#b8b6ad; --text-muted:#8a8980;
       --border:#34332e; --border-strong:#45443d;
       --need:#5a9ae5; --urgent:#e46b67; --overdue:#d49a3a; --fyi:#9a988f; --auto:#3bb189;
     }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1a1a19; --surface:#232320; --surface-soft:#2b2b27;
+    --text:#f0efec; --text-2:#b8b6ad; --text-muted:#8a8980;
+    --border:#34332e; --border-strong:#45443d;
+    --need:#5a9ae5; --urgent:#e46b67; --overdue:#d49a3a; --fyi:#9a988f; --auto:#3bb189;
+  }
+  :root[data-theme="midnight"]{
+    --bg:#0f1626; --surface:#16203a; --surface-soft:#1c2846;
+    --text:#e8edf7; --text-2:#aab6cf; --text-muted:#7b88a6;
+    --border:#25314f; --border-strong:#33416a;
+    --need:#6aa8f0; --urgent:#f07a74; --overdue:#e0a54a; --fyi:#97a3bd; --auto:#46c29a;
+  }
+  :root[data-theme="sepia"]{
+    --bg:#f4ecdf; --surface:#fbf6ec; --surface-soft:#ede2cf;
+    --text:#3b2f22; --text-2:#6b5a45; --text-muted:#97856d;
+    --border:#e0d3bc; --border-strong:#cdbd9f;
+    --need:#2f6aa8; --urgent:#b8402f; --overdue:#a26812; --fyi:#7a6c58; --auto:#2e7d5f;
   }
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:var(--text);
@@ -34,10 +53,12 @@
   input:focus,select:focus{outline:none;border-color:var(--need);}
   .row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
   .muted{color:var(--text-muted);font-size:12px;}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
   .card{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px;}
   .soft{background:var(--surface-soft);border:none;border-radius:12px;padding:12px 14px;}
-  .buckets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .buckets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;}
+  .bucket{min-width:0;padding-left:10px;padding-right:10px;}
+  .grid2.top{grid-template-columns:minmax(0,3fr) minmax(0,2fr);}
   .bucket{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;
     padding:12px 14px;cursor:pointer;text-align:left;transition:border-color .12s;}
   .bucket:hover{border-color:var(--border-strong);}
@@ -55,9 +76,54 @@
   .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-soft);color:var(--text-2);}
   .ai-badge{font-size:10px;padding:1px 6px;border-radius:999px;background:var(--surface-soft);color:var(--text-muted);}
   .panel{min-height:280px;}
+  /* The email list scrolls inside its card instead of stretching the page. */
+  #emailList{max-height:max(320px, calc(100vh - 220px));overflow-y:auto;padding-right:6px;
+    scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;}
+  #emailList::-webkit-scrollbar{width:8px;}
+  #emailList::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px;}
+  #emailList::-webkit-scrollbar-track{background:transparent;}
   .empty{color:var(--text-muted);font-size:13px;display:flex;align-items:center;justify-content:center;height:220px;text-align:center;}
-  @media (max-width:760px){.grid2{grid-template-columns:1fr;}.buckets{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:1000px){.grid2.top{grid-template-columns:minmax(0,1fr);}}
+  @media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr);}.buckets{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+  /* Settings drawer */
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;display:none;}
+  .backdrop.open{display:block;}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(440px,100vw);z-index:11;
+    background:var(--bg);border-left:0.5px solid var(--border-strong);overflow-y:auto;
+    padding:18px 20px 28px;transform:translateX(100%);transition:transform .18s ease;}
+  .drawer.open{transform:none;}
+  .drawer h2{font-size:16px;font-weight:500;margin:0;}
+  .drawer h3{font-size:13px;font-weight:500;margin:22px 0 8px;color:var(--text-2);
+    text-transform:uppercase;letter-spacing:.04em;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:13px;font-weight:500;margin-bottom:2px;}
+  .field .muted{margin-bottom:6px;}
+  textarea{width:100%;min-height:76px;resize:vertical;font-family:ui-monospace,Consolas,monospace;
+    font-size:12px;line-height:1.5;background:var(--surface);color:var(--text);
+    border:0.5px solid var(--border);border-radius:var(--radius);padding:8px 10px;}
+  textarea:focus{outline:none;border-color:var(--need);}
+  .themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .theme-opt{flex-direction:column;align-items:stretch;gap:6px;padding:6px;font-size:12px;}
+  .theme-opt.sel{border:2px solid var(--need);padding:5px;}
+  .swatch{height:34px;border-radius:6px;border:0.5px solid rgba(128,128,128,.35);display:flex;
+    align-items:flex-end;gap:3px;padding:4px;}
+  .swatch i{display:block;width:7px;height:7px;border-radius:50%;}
+  .btn-primary{background:var(--need);color:#fff;border-color:var(--need);}
+  .btn-primary:hover{background:var(--need);filter:brightness(1.08);}
+  .form-error{color:var(--urgent);font-size:12px;margin-top:8px;}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;
+    background:var(--text);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .2s;}
+  .toast.show{opacity:1;}
+  .sender-actions{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px;}
+  .sender-actions button{font-size:12px;padding:5px 10px;}
 </style>
+<script>
+  // Apply the saved theme before first paint so the page doesn't flash.
+  (function(){const t=localStorage.getItem('triage.theme');
+    if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);})();
+</script>
 </head>
 <body>
 
@@ -72,7 +138,7 @@
 </div>
 <div class="muted" id="syncLine" style="margin-bottom:14px;">Loading…</div>
 
-<div class="grid2" style="margin-bottom:14px;">
+<div class="grid2 top" style="margin-bottom:14px;">
   <div class="buckets" id="buckets"></div>
   <div class="soft">
     <div class="muted" style="margin-bottom:10px;">Deadline runway</div>
@@ -102,16 +168,56 @@
   </div>
 </div>
 
-<div class="soft" id="settingsPanel" style="display:none;margin-top:14px;">
-  <div style="font-weight:500;margin-bottom:6px;">Your priority rules</div>
-  <div class="muted">Edit these in <code>backend/config.py</code> — high/low senders, high-priority
-  projects, and the ticket patterns that route to the Automated bucket. Changes apply on the next refresh.</div>
-</div>
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Settings">
+  <div class="row">
+    <h2>Settings</h2>
+    <button id="closeSettings" aria-label="Close settings">✕</button>
+  </div>
+
+  <h3>Appearance</h3>
+  <div class="themes" id="themes"></div>
+  <div class="field" style="margin-top:14px">
+    <label for="defaultView">Open on</label>
+    <select id="defaultView" style="width:100%">
+      <option value="need">Need reply</option>
+      <option value="urgent">Urgent</option>
+      <option value="overdue">Overdue</option>
+      <option value="fyi">FYI only</option>
+      <option value="auto">Automated</option>
+      <option value="all">All emails</option>
+    </select>
+  </div>
+  <div class="muted">Appearance is saved in this browser only.</div>
+
+  <h3>Priority rules</h3>
+  <div class="muted" style="margin-bottom:12px">One entry per line. Saving re-sorts the mail you've
+  already fetched straight away. Matching ignores upper/lower case, and part of a name or address is enough.</div>
+  <div id="rulesForm"></div>
+  <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div>
+      <label for="MAX_AI_SUMMARIES">AI summaries per run</label>
+      <input id="MAX_AI_SUMMARIES" type="number" min="0" max="200" style="width:100%" />
+    </div>
+    <div>
+      <label for="LOOKBACK_DAYS">Fetch mail from last (days)</label>
+      <input id="LOOKBACK_DAYS" type="number" min="1" max="365" style="width:100%" />
+    </div>
+  </div>
+  <div class="muted" style="margin-bottom:14px">The day range applies on the next Refresh.
+  The AI limit applies the next time you run the VS Code extension.</div>
+  <div class="row">
+    <button id="resetRules">Reset to defaults</button>
+    <button id="saveRules" class="btn-primary">Save rules</button>
+  </div>
+  <div class="form-error" id="rulesError"></div>
+</aside>
+<div class="toast" id="toast"></div>
 
 <script>
 const COLORS={need:'var(--need)',urgent:'var(--urgent)',overdue:'var(--overdue)',fyi:'var(--fyi)',auto:'var(--auto)'};
 const LABELS={need:'Need reply',urgent:'Urgent',overdue:'Overdue',fyi:'FYI only',auto:'Automated'};
-const BUCKET_ORDER=['need','urgent','overdue','fyi'];
+const BUCKET_ORDER=['need','urgent','overdue','fyi','auto'];
 
 let state={emails:[],counts:{},total:0};
 let activeBucket=null, selId=null;
@@ -183,7 +289,7 @@ function selectBucket(k){
 
 function currentItems(){
   const q=document.getElementById('searchBox').value.toLowerCase();
-  let items=(state.emails||[]).filter(e=>e.bucket===activeBucket);
+  let items=(state.emails||[]).filter(e=>activeBucket==='all' || e.bucket===activeBucket);
   if(q) items=items.filter(e=>(e.from+e.subject+(e.body||'')).toLowerCase().includes(q));
   return items;
 }
@@ -191,16 +297,16 @@ function currentItems(){
 function renderList(){
   const header=document.getElementById('listHeader');
   const items=currentItems();
-  header.textContent=`${LABELS[activeBucket]} — ${items.length} emails`;
+  header.textContent=`${activeBucket==='all' ? 'All emails' : LABELS[activeBucket]} — ${items.length} emails`;
   const list=document.getElementById('emailList'); list.innerHTML='';
   if(!items.length){list.innerHTML='<div class="muted">No emails match.</div>';return;}
   items.forEach(e=>{
     const en=e.enrichment||{};
     const el=document.createElement('div');
     el.className='erow'+(selId===e.id?' sel':'');
-    el.style.borderColor = selId===e.id ? COLORS[activeBucket] : '';
+    el.style.borderColor = selId===e.id ? COLORS[e.bucket] : '';
     el.innerHTML=`<div class="row"><span style="font-weight:500;font-size:12px">${esc(e.from)}</span>
-      <span class="pill" style="color:${COLORS[activeBucket]};background:var(--surface-soft)">${esc(en.priority||'')}</span></div>
+      <span class="pill" style="color:${COLORS[e.bucket]};background:var(--surface-soft)">${esc(en.priority||'')}</span></div>
       <div style="font-size:13px;margin:3px 0">${esc(e.subject)}</div>
       <div class="muted" style="line-height:1.5">${esc(en.summary||'')}</div>
       <div class="muted" style="margin-top:4px">→ ${esc(en.action||'')} ${en.ai?'':'<span class="ai-badge">rules</span>'}</div>`;
@@ -223,18 +329,189 @@ function renderDetail(e){
       <tr><td class="muted">Received</td><td>${esc(e.received||'—')}</td></tr>
       <tr><td class="muted">Bucket</td><td>${LABELS[e.bucket]}</td></tr>
     </table>
+    <div class="sender-actions" id="senderActions"></div>
     <div class="muted" style="margin-bottom:4px">Suggested reply ${en.ai?'<span class="chip">Copilot</span>':'<span class="chip">rules fallback</span>'}</div>
     <div class="soft" style="font-size:13px;line-height:1.6;margin-bottom:12px">${esc(en.reply||'(no suggested reply)')}</div>
     <div class="muted" style="margin-bottom:5px">Next steps</div>
     <div style="margin-bottom:6px">${(en.next_steps&&en.next_steps.length)?en.next_steps.map(n=>`<div style="font-size:13px;margin-bottom:3px">✓ ${esc(n)}</div>`).join(''):'<div class="muted" style="font-size:13px">—</div>'}</div>`;
+  renderSenderActions(e);
+}
+
+// ---- Sender quick actions (detail pane) -----------------------------------
+
+// Exchange senders can have an internal /O=... path instead of an address;
+// fall back to the display name for those.
+function senderKey(e){
+  return (e.from_email && e.from_email.includes('@')) ? e.from_email : (e.from||'');
+}
+
+async function renderSenderActions(e){
+  const box=document.getElementById('senderActions');
+  const sender=senderKey(e);
+  if(!box || !sender) return;
+  if(!settings) await loadSettings();
+  if(!settings) return;
+  const key=sender.toLowerCase();
+  const inHigh=settings.values.HIGH_PRIORITY_SENDERS.some(s=>s.toLowerCase()===key);
+  const inLow=settings.values.LOW_PRIORITY_SENDERS.some(s=>s.toLowerCase()===key);
+  box.innerHTML='';
+  const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;box.appendChild(b);};
+  mk(inHigh?'✓ Always priority — undo':'★ Always prioritize sender',()=>setSenderRule(sender, inHigh?null:'high'));
+  mk(inLow?'✓ Treated as FYI — undo':'Treat sender as FYI',()=>setSenderRule(sender, inLow?null:'low'));
+}
+
+// list: 'high' | 'low' | null (remove from both)
+async function setSenderRule(sender, list){
+  const v=structuredClone(settings.values);
+  const key=sender.toLowerCase();
+  const drop=l=>l.filter(s=>s.toLowerCase()!==key);
+  v.HIGH_PRIORITY_SENDERS=drop(v.HIGH_PRIORITY_SENDERS);
+  v.LOW_PRIORITY_SENDERS=drop(v.LOW_PRIORITY_SENDERS);
+  if(list==='high') v.HIGH_PRIORITY_SENDERS.push(sender);
+  if(list==='low') v.LOW_PRIORITY_SENDERS.push(sender);
+  const ok=await saveSettings({values:v});
+  if(!ok) return;
+  const e=(state.emails||[]).find(x=>x.id===selId);
+  const where=e?` — now in ${LABELS[e.bucket]}`:'';
+  toast((list==='high'?`${sender} is always priority`:list==='low'?`${sender} goes to FYI`:`Rule for ${sender} removed`)+where);
+}
+
+// ---- Settings -------------------------------------------------------------
+
+let settings=null; // {values, defaults} from /api/settings
+
+const THEMES=[
+  ['system','System',['#faf9f7','#1a1a19'],['#2f74c0','#d6433f','#1a8a6b']],
+  ['light','Light',['#faf9f7'],['#2f74c0','#d6433f','#1a8a6b']],
+  ['dark','Dark',['#1a1a19'],['#5a9ae5','#e46b67','#3bb189']],
+  ['midnight','Midnight',['#0f1626'],['#6aa8f0','#f07a74','#46c29a']],
+  ['sepia','Sepia',['#f4ecdf'],['#2f6aa8','#b8402f','#2e7d5f']],
+];
+
+const RULE_FIELDS=[
+  ['HIGH_PRIORITY_SENDERS','Always-priority senders',
+   'Their mail goes to Need reply, or Urgent if it mentions a deadline.'],
+  ['LOW_PRIORITY_SENDERS','Low-priority senders',
+   'Their mail always goes to FYI, e.g. "newsletter", "pinterest". This wins over the priority list.'],
+  ['HIGH_PRIORITY_KEYWORDS','Priority keywords',
+   'Projects or phrases in the subject or body that raise priority.'],
+  ['DEADLINE_PHRASES','Deadline phrases',
+   'Words that mark a deadline, e.g. "by friday". Together with a priority sender or keyword they make an email Urgent.'],
+  ['AUTOMATED_PATTERNS','Automated patterns',
+   'Regular expressions checked against the subject and sender. Matches go to Automated.'],
+];
+
+async function loadSettings(){
+  try{ const r=await fetch('/api/settings'); if(r.ok) settings=await r.json(); }
+  catch(e){ /* server down: settings stay null */ }
+  return settings;
+}
+
+function currentTheme(){ return localStorage.getItem('triage.theme')||'system'; }
+
+function applyTheme(t){
+  localStorage.setItem('triage.theme',t);
+  if(t==='system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme',t);
+  renderThemes();
+}
+
+function renderThemes(){
+  const box=document.getElementById('themes'); box.innerHTML='';
+  const cur=currentTheme();
+  THEMES.forEach(([id,label,bgs,dots])=>{
+    const b=document.createElement('button');
+    b.className='theme-opt'+(cur===id?' sel':'');
+    b.setAttribute('aria-pressed',cur===id);
+    const bg=bgs.length>1?`linear-gradient(135deg,${bgs[0]} 50%,${bgs[1]} 50%)`:bgs[0];
+    b.innerHTML=`<span class="swatch" style="background:${bg}">${dots.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${label}`;
+    b.onclick=()=>applyTheme(id);
+    box.appendChild(b);
+  });
+}
+
+function fillRulesForm(){
+  const form=document.getElementById('rulesForm'); form.innerHTML='';
+  RULE_FIELDS.forEach(([key,label,help])=>{
+    const f=document.createElement('div'); f.className='field';
+    f.innerHTML=`<label for="${key}">${label}</label><div class="muted">${help}</div><textarea id="${key}" spellcheck="false"></textarea>`;
+    form.appendChild(f);
+    f.querySelector('textarea').value=(settings.values[key]||[]).join('\n');
+  });
+  document.getElementById('MAX_AI_SUMMARIES').value=settings.values.MAX_AI_SUMMARIES;
+  document.getElementById('LOOKBACK_DAYS').value=settings.values.LOOKBACK_DAYS??'';
+  document.getElementById('rulesError').textContent='';
+}
+
+function readRulesForm(){
+  const v={};
+  RULE_FIELDS.forEach(([key])=>{
+    v[key]=document.getElementById(key).value.split('\n').map(s=>s.trim()).filter(Boolean);
+  });
+  v.MAX_AI_SUMMARIES=document.getElementById('MAX_AI_SUMMARIES').value;
+  v.LOOKBACK_DAYS=document.getElementById('LOOKBACK_DAYS').value;
+  return v;
+}
+
+// POST to /api/settings, then show the re-sorted mail. Returns true on success.
+async function saveSettings(body){
+  const err=document.getElementById('rulesError'); err.textContent='';
+  let res, data;
+  try{
+    res=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    data=await res.json();
+  }catch(e){ err.textContent='Could not reach the server.'; toast('Could not reach the server'); return false; }
+  if(!res.ok){ err.textContent=data.error||'Could not save.'; toast(data.error||'Could not save'); return false; }
+  settings=data.settings;
+  state=data.results;
+  render();
+  const e=(state.emails||[]).find(x=>x.id===selId);
+  if(e) renderDetail(e);
+  return true;
+}
+
+async function openSettings(){
+  renderThemes();
+  document.getElementById('defaultView').value=localStorage.getItem('triage.defaultView')||'need';
+  document.getElementById('backdrop').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  await loadSettings();
+  if(settings) fillRulesForm();
+  else document.getElementById('rulesError').textContent='Could not load rules from the server.';
+}
+
+function closeSettings(){
+  document.getElementById('backdrop').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
 }
 
 document.getElementById('searchBox').oninput=()=>{if(activeBucket)renderList();};
 document.getElementById('prioFilter').onchange=ev=>selectBucket(ev.target.value);
-document.getElementById('settingsBtn').onclick=()=>{const p=document.getElementById('settingsPanel');p.style.display=p.style.display==='none'?'block':'none';};
+document.getElementById('settingsBtn').onclick=openSettings;
+document.getElementById('closeSettings').onclick=closeSettings;
+document.getElementById('backdrop').onclick=closeSettings;
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSettings();});
+document.getElementById('defaultView').onchange=ev=>localStorage.setItem('triage.defaultView',ev.target.value);
+document.getElementById('saveRules').onclick=async()=>{
+  if(await saveSettings({values:readRulesForm()})){
+    fillRulesForm();
+    const c=state.counts||{};
+    toast(`Rules saved — ${BUCKET_ORDER.map(k=>`${LABELS[k]} ${c[k]||0}`).join(' · ')}`);
+  }
+};
+document.getElementById('resetRules').onclick=async()=>{
+  if(!confirm('Reset all priority rules to the defaults in config.py?')) return;
+  if(await saveSettings({reset:true})){ fillRulesForm(); toast('Rules reset to defaults'); }
+};
 document.getElementById('refreshBtn').onclick=()=>load(true);
 
-load(false).then(()=>{ if(!activeBucket) selectBucket('need'); });
+load(false).then(()=>{ if(!activeBucket) selectBucket(localStorage.getItem('triage.defaultView')||'need'); });
 </script>
 </body>
 </html>

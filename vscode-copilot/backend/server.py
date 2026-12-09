@@ -5,6 +5,9 @@ Routes:
   GET  /                -> the dashboard page
   GET  /api/results     -> current results.json (what the dashboard renders)
   POST /api/refresh     -> re-run the Outlook fetch, then return fresh data
+  GET  /api/settings    -> priority rules in effect + their defaults
+  POST /api/settings    -> save rules ({"values": {...}} or {"reset": true}),
+                           re-sort the fetched mail, return settings + results
 
 Note on the AI step: the Copilot summaries are produced by the VS Code
 extension, which writes data/results.json. This server does NOT call the model
@@ -20,7 +23,10 @@ import os
 import subprocess
 import sys
 
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
+
+import config
+import rules
 
 BASE = os.path.dirname(__file__)
 DATA_DIR = os.path.join(BASE, "..", "data")
@@ -108,6 +114,45 @@ def api_refresh():
     data = build_results()
     data["refresh_status"] = status
     return jsonify(data)
+
+
+def _rebucket():
+    """Re-run the bucketing rules on the mail already fetched (no Outlook call)."""
+    doc = _load(EMAILS_PATH)
+    if doc is None:
+        return
+    emails = rules.enrich_with_buckets(doc.get("emails", []))
+    doc["emails"] = emails
+    doc["counts"] = rules.bucket_counts(emails)
+    doc["total"] = len(emails)
+    tmp = EMAILS_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, EMAILS_PATH)
+
+
+def _settings_payload():
+    return {"values": config.current(), "defaults": config.DEFAULTS}
+
+
+@app.route("/api/settings", methods=["GET"])
+def api_settings_get():
+    return jsonify(_settings_payload())
+
+
+@app.route("/api/settings", methods=["POST"])
+def api_settings_save():
+    """Save priority rules (or reset them), re-sort the current mail, return both."""
+    body = request.get_json(silent=True) or {}
+    try:
+        if body.get("reset"):
+            config.reset_overrides()
+        else:
+            config.save_overrides(body.get("values") or {})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    _rebucket()
+    return jsonify({"settings": _settings_payload(), "results": build_results()})
 
 
 if __name__ == "__main__":
